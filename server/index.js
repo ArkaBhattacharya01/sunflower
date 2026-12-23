@@ -1,11 +1,11 @@
 import express from 'express'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const CONFIG_PATH = process.env.CONFIG_PATH ?? path.join(here, 'config.json')
-const PORT = process.env.PORT ?? 3001
+const PORT = process.env.PORT || 3001
 
 // Re-read on every request so edits apply without a restart.
 // A typo in the JSON keeps the last good version instead of breaking her page.
@@ -43,6 +43,20 @@ async function apiQuote({ url, textPath, authorPath, creditText, creditUrl }) {
 
 const app = express()
 
+const FRONTEND_URL = process.env.FRONTEND_URL
+
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', FRONTEND_URL || '*')
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204)
+  }
+
+  next()
+})
+
 app.get('/api/config', (_req, res) => {
   const { herName = '', fromName = '', song = '' } = config()
   res.set('Cache-Control', 'no-store').json({ herName, fromName, song })
@@ -65,7 +79,6 @@ app.get('/api/quote', async (req, res) => {
 
 app.use('/media', express.static(path.join(here, 'media')))
 
-const dist = path.join(here, '..', 'dist')
-if (existsSync(dist)) app.use(express.static(dist))
-
-app.listen(PORT, () => console.log(`Sunflower server on http://localhost:${PORT}`))
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Sunflower server running on port ${PORT}`)
+})
