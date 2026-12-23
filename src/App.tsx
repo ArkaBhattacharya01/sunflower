@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import Sunflower from './Sunflower'
+import API_URL from './config/api'
 
 type Config = { herName: string; fromName: string; song: string }
 type Quote = { text: string; author?: string; credit?: { text: string; url: string } }
@@ -23,7 +24,9 @@ export default function App() {
 
   const newQuote = useCallback(async (previous = '') => {
     try {
-      setQuote(await getJson<Quote>(`/api/quote?previous=${encodeURIComponent(previous)}`))
+      setQuote(await getJson<Quote>(
+  `${API_URL}/api/quote?previous=${encodeURIComponent(previous)}`
+))
     } catch {
       setQuote({ text: 'Thinking of you.' })
     }
@@ -34,12 +37,15 @@ export default function App() {
   useEffect(() => {
     let cancelled = false
     newQuote()
-    getJson<Config>('/api/config')
+    getJson<Config>(`${API_URL}/api/config`)
       .then((cfg) => {
         if (cancelled) return
         setConfig(cfg)
         if (!cfg.song) return setPhase('awake')
-        const player = new Audio(cfg.song)
+        const player =new Audio(
+  cfg.song.startsWith('http')
+    ? cfg.song
+    : `${API_URL}${cfg.song}`)
         player.loop = true
         player.volume = 0.7
         audio.current = player
